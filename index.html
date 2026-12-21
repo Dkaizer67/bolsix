@@ -102,6 +102,7 @@ function confirmItem(id){var i=S.list.find(function(x){return x.id===id});if(!i)
 
 function renderHd(){
   var h=$("#hd");
+  if(editMoney==="set"){h.innerHTML='<div class="lbl">Editar dinero disponible</div><div class="row"><input id="mi" inputmode="decimal" value="'+S.money+'"><button class="b" data-a="saveMoney">Guardar</button><button class="g" data-a="noMoney" aria-label="Cancelar">✕</button></div>';return}
   if(editMoney){h.innerHTML='<div class="lbl">¿Cuánto dinero entró?</div><div class="row"><input id="mi" inputmode="decimal" placeholder="Cantidad a sumar"><button class="b" data-a="saveMoney">Sumar</button><button class="g" data-a="noMoney" aria-label="Cancelar">✕</button></div>';return}
   h.innerHTML='<div class="hr"><div class="grow"><div class="lbl">Dinero disponible</div><div class="money'+(S.money<0?" neg":"")+'"><b>'+fmt(S.money)+'</b><button class="g" data-a="editMoney" aria-label="Sumar dinero" style="font-size:22px;line-height:1;padding:4px 12px">+</button></div><div class="sub">Reservado en el carrito: '+fmt(reserved())+'</div></div><button class="ib" data-a="avatar" aria-label="Foto de perfil">'+(S.avatar?'<img src="'+S.avatar+'" alt="">':'👤')+'</button></div>';
 }
@@ -234,7 +235,7 @@ addEventListener("appinstalled",function(){try{localStorage.setItem("bolsix-inst
 
 document.addEventListener("pointerdown",function(e){
   lp=false;var t=e.target.closest(".tile"),it=!e.target.closest("button")&&e.target.closest(".item"),hd=!t&&e.target.closest("header")&&!e.target.closest("button,input");if(!t&&!hd&&!it)return;sx=e.clientX;sy=e.clientY;clearTimeout(lt);
-  lt=setTimeout(function(){lp=true;if(t){modal="menu";editId=t.dataset.id}else if(it){modal="item";editId=it.dataset.item}else{modal="theme"}renderModal();if(navigator.vibrate)navigator.vibrate(30)},500)
+  lt=setTimeout(function(){lp=true;if(t){modal="menu";editId=t.dataset.id}else if(it){modal="item";editId=it.dataset.item}else if(e.target.closest(".money")){editMoney="set";renderHd();$("#mi").focus()}else{modal="theme"}renderModal();if(navigator.vibrate)navigator.vibrate(30)},500)
 });
 ["pointerup","pointercancel"].forEach(function(ev){document.addEventListener(ev,function(){clearTimeout(lt)})});
 document.addEventListener("pointermove",function(e){if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>12)clearTimeout(lt)});
@@ -247,7 +248,7 @@ document.addEventListener("click",function(e){
   var a=b.dataset.a,v=b.dataset.v;
   if(a==="tab"){tab=v;render()}
   else if(a==="editMoney"){editMoney=true;renderHd();var i=$("#mi");if(i)i.focus()}
-  else if(a==="saveMoney"){var n=num($("#mi").value);if(n>0){S.money+=n;S.incomes.push({id:uid(),amount:n,date:new Date().toISOString()})}editMoney=false;save();render()}
+  else if(a==="saveMoney"){var val=$("#mi").value.trim(),n=num(val);if(editMoney==="set"){if(val!=="")S.money=n}else if(n>0){S.money+=n;S.incomes.push({id:uid(),amount:n,date:new Date().toISOString()})}editMoney=false;save();render()}
   else if(a==="noMoney"){editMoney=false;renderHd()}
   else if(a==="col"){col=+v;modal="col";renderModal()}
   else if(a==="saveCol")saveCol();
