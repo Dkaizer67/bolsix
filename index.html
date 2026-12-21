@@ -122,8 +122,8 @@ function renderMain(){
     h+='<h3 style="margin-top:0">Mi carrito</h3>';
     if(!S.list.length)h+='<div class="empty">Tu carrito está vacío. Ve a la Tienda para añadir productos.</div>';
     else{
-      h+=S.list.slice().reverse().map(function(i){return '<div class="card row item" data-item="'+i.id+'">'+th(i)+'<div class="grow"><div class="name">'+esc(i.name)+'</div><div class="price">'+fmt(i.price)+'</div></div><button class="b" data-a="buy" data-v="'+i.id+'">Comprado</button></div>'}).join("");
-      h+='<div class="sub">Mantén presionado un producto para borrarlo.</div><div class="tot"><span>Total</span><span>'+fmt(reserved())+'</span></div><button class="b" style="width:100%" data-a="buyAll">Confirmar todo</button>';
+      h+=S.list.slice().reverse().map(function(i){return '<div class="card row item" data-item="'+i.id+'">'+th(i)+'<div class="grow"><div class="name">'+esc(i.name)+'</div><div class="price">'+fmt(i.price)+'</div></div><button class="g" style="color:var(--bad)" data-a="rm" data-v="'+i.id+'">Quitar</button><button class="b" data-a="buy" data-v="'+i.id+'">Comprar</button></div>'}).join("");
+      h+='<div class="tot"><span>Total</span><span>'+fmt(reserved())+'</span></div><button class="b" style="width:100%" data-a="buyAll">Confirmar todo</button>';
     }
   }else if(tab==="cat"){
     h+='<div class="row" style="margin-bottom:10px"><h3 class="grow" style="margin:0">Tienda</h3><button class="plus" data-a="newProd" aria-label="Crear producto">+</button></div>';
