@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="icon-512.png">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#0b0d17">
-<meta name="claude:search" content="Bolsix: app para el móvil que lleva la cuenta del dinero disponible. Tiene una tienda con productos en cuadritos con foto y precio, un carrito que descuenta el dinero y un perfil con lo comprado y foto de perfil. Se puede cambiar el tema de colores y guardar la app en la pantalla de inicio.">
+<meta name="claude:search" content="Bolsix: app para el móvil que lleva la cuenta del dinero disponible. Tiene una tienda con productos en cuadritos con foto y precio, un carrito que descuenta el dinero y un sección Pagado con filtro de gastos por día, semana o mes y foto de perfil. Se puede cambiar el tema de colores y guardar la app en la pantalla de inicio.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#f5f6f8;--card:#fff;--tx:#1b1f24;--mut:#6b7380;--ac:#2f7d5b;--acx:#fff;--bad:#c0392b;--bd:#e2e5ea;box-sizing:border-box;color-scheme:light}
@@ -52,6 +52,9 @@ h3{margin:18px 0 8px;font-size:15px}
 .ph img,.pv img{width:100%;height:100%;object-fit:cover;pointer-events:none}
 .tile .name{text-align:center;font-size:14px}
 .tile .price{text-align:center}
+.item{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.sbox{position:relative}.sbox span{position:absolute;left:12px;top:50%;transform:translateY(-50%);pointer-events:none}.sbox input{padding-left:40px}
+button.totb{width:100%;display:flex;justify-content:space-between;gap:8px;font-weight:700;margin-bottom:10px;padding:14px;border-color:var(--ac)}
 .th{width:44px;height:44px;border-radius:10px;object-fit:cover;background:var(--bg);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--ac);flex:none}
 .plus{width:34px;height:34px;border-radius:50%;border:0;background:var(--ac);color:var(--acx);font-size:22px;line-height:1;padding:0}
 #dl{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:30;padding:24px}
@@ -74,7 +77,9 @@ h3{margin:18px 0 8px;font-size:15px}
 function $(s){return document.querySelector(s)}
 var KEY="mis-compras-v1",S={money:0,products:[],list:[],bought:[],avatar:"",theme:null};
 try{var raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
-var tab="list",q="",editMoney=false,modal=null,editId=null,tmpImg="",pickFor="",lp=false,lt=null,sx=0,sy=0,dp=null,ibHelp=false;
+var tab="list",q="",editMoney=false,modal=null,editId=null,tmpImg="",pickFor="",lp=false,per="all",lt=null,sx=0,sy=0,dp=null,ibHelp=false;
+var PERS={all:"Todo",day:"Hoy",week:"Semanal",month:"Mensual"};
+function inPer(i){if(per==="all")return true;var f=new Date();f.setHours(0,0,0,0);if(per==="week")f.setDate(f.getDate()-(f.getDay()+6)%7);if(per==="month")f.setDate(1);return new Date(i.date)>=f}
 var PRESETS=["#2f7d5b","#2563eb","#db2777","#7c3aed","#ea580c","#0f766e","#1f2937"];
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
@@ -99,14 +104,14 @@ function renderHd(){
   h.innerHTML='<div class="hr"><div class="grow"><div class="lbl">Dinero disponible</div><div class="money'+(S.money<0?" neg":"")+'"><b>'+fmt(S.money)+'</b><button class="g" data-a="editMoney">Editar</button></div><div class="sub">Reservado en el carrito: '+fmt(reserved())+'</div></div><button class="ib" data-a="avatar" aria-label="Foto de perfil">'+(S.avatar?'<img src="'+S.avatar+'" alt="">':'👤')+'</button></div>';
 }
 function renderNav(){
-  var t=[["cat","🏪","Tienda"],["list","🛒","Carrito"],["bought","👤","Mi perfil"]];
+  var t=[["cat","🏪","Tienda"],["list","🛒","Carrito"],["bought","💵","Pagado"]];
   $("#nav").innerHTML=t.map(function(x){return '<button data-a="tab" data-v="'+x[0]+'" class="'+(tab===x[0]?"on":"")+'"><span>'+x[1]+'</span>'+x[2]+'</button>'}).join("");
 }
 function sugHtml(){
   var t=q.trim().toLowerCase();
   var m=S.products.filter(function(p){return !t||p.name.toLowerCase().indexOf(t)>-1});
   if(!m.length)return '<div class="empty">'+(t?'No hay productos con ese nombre.':'Aún no hay productos. Toca el + para crear el primero.')+'</div>';
-  return '<div class="grid">'+m.map(function(p){return '<div class="tile" data-id="'+p.id+'"><div class="ph">'+(p.img?'<img src="'+p.img+'" alt="">':esc(p.name.charAt(0).toUpperCase()))+'</div><div class="name">'+esc(p.name)+'</div><div class="price">'+fmt(p.price)+'</div><button class="b" data-a="add" data-v="'+p.id+'">Añadir</button></div>'}).join("")+'</div>';
+  return '<div class="grid">'+m.slice().reverse().map(function(p){return '<div class="tile" data-id="'+p.id+'"><div class="ph">'+(p.img?'<img src="'+p.img+'" alt="">':esc(p.name.charAt(0).toUpperCase()))+'</div><div class="name">'+esc(p.name)+'</div><div class="price">'+fmt(p.price)+'</div><button class="b" data-a="add" data-v="'+p.id+'">Añadir</button></div>'}).join("")+'</div>';
 }
 function renderMain(){
   var h="";
@@ -114,20 +119,22 @@ function renderMain(){
     h+='<h3 style="margin-top:0">Mi carrito</h3>';
     if(!S.list.length)h+='<div class="empty">Tu carrito está vacío. Ve a la Tienda para añadir productos.</div>';
     else{
-      h+=S.list.map(function(i){return '<div class="card row">'+th(i)+'<div class="grow"><div class="name">'+esc(i.name)+'</div><div class="price">'+fmt(i.price)+'</div></div><button class="b" data-a="buy" data-v="'+i.id+'">Comprado</button><button class="x" data-a="rm" data-v="'+i.id+'" aria-label="Quitar">✕</button></div>'}).join("");
-      h+='<div class="tot"><span>Total</span><span>'+fmt(reserved())+'</span></div><button class="b" style="width:100%" data-a="buyAll">Confirmar todo</button>';
+      h+=S.list.slice().reverse().map(function(i){return '<div class="card row item" data-item="'+i.id+'">'+th(i)+'<div class="grow"><div class="name">'+esc(i.name)+'</div><div class="price">'+fmt(i.price)+'</div></div><button class="b" data-a="buy" data-v="'+i.id+'">Comprado</button></div>'}).join("");
+      h+='<div class="sub">Mantén presionado un producto para borrarlo.</div><div class="tot"><span>Total</span><span>'+fmt(reserved())+'</span></div><button class="b" style="width:100%" data-a="buyAll">Confirmar todo</button>';
     }
   }else if(tab==="cat"){
     h+='<div class="row" style="margin-bottom:10px"><h3 class="grow" style="margin:0">Tienda</h3><button class="plus" data-a="newProd" aria-label="Crear producto">+</button></div>';
-    h+='<input id="q" placeholder="Buscar en la tienda…" value="'+esc(q)+'" autocomplete="off">';
+    h+='<div class="sbox"><span aria-hidden="true">🔍</span><input id="q" placeholder="Buscar en la tienda…" value="'+esc(q)+'" autocomplete="off"></div>';
     h+='<div class="sub" style="margin:6px 0 10px">Mantén presionado un producto para editarlo o eliminarlo.</div><div id="sug">'+sugHtml()+'</div>';
   }else{
-    var tot=S.bought.reduce(function(a,i){return a+i.price},0);
-    h='<h3 style="margin-top:0">Mis productos comprados</h3>';
+    var list=S.bought.filter(inPer).sort(function(a,b){return new Date(b.date)-new Date(a.date)}),tot=list.reduce(function(a,i){return a+i.price},0);
+    h='<h3 style="margin-top:0">Mis productos pagados</h3>';
     if(!S.bought.length)h+='<div class="empty">Todavía no has confirmado ninguna compra.</div>';
     else{
-      h+='<div class="tot"><span>Total gastado</span><span>'+fmt(tot)+'</span></div>';
-      h+=S.bought.map(function(i){var d=new Date(i.date).toLocaleDateString("es",{day:"numeric",month:"short"});return '<div class="card row">'+th(i)+'<div class="grow"><div class="name">'+esc(i.name)+'</div><div class="price">'+d+'</div></div><div class="name">'+fmt(i.price)+'</div><button class="x" data-a="delBought" data-v="'+i.id+'" aria-label="Borrar">✕</button></div>'}).join("");
+      h+='<button class="g totb" data-a="period"><span>Total gastado · '+PERS[per]+' ▾</span><span>'+fmt(tot)+'</span></button>';
+      if(!list.length)h+='<div class="empty">No hay gastos en este periodo.</div>';
+      else h+='<div class="sub" style="margin-bottom:10px">Mantén presionado un producto para borrarlo.</div>';
+      h+=list.map(function(i){var d=new Date(i.date).toLocaleDateString("es",{day:"numeric",month:"short"});return '<div class="card row item" data-item="'+i.id+'">'+th(i)+'<div class="grow"><div class="name">'+esc(i.name)+'</div><div class="price">'+d+'</div></div><div class="name">'+fmt(i.price)+'</div></div>'}).join("");
     }
   }
   $("#main").innerHTML=h;
@@ -139,6 +146,12 @@ function renderModal(){
   var h='<div class="sheet">',p=editId?find(editId):null;
   if(modal==="menu"&&p){
     h+='<h3>'+esc(p.name)+'</h3><button class="b" data-a="editProd">✏️ Editar</button><button class="g" style="color:var(--bad)" data-a="delProd">🗑 Eliminar</button><button class="g" data-a="close">Cancelar</button>';
+  }else if(modal==="item"){
+    var it=(tab==="list"?S.list:S.bought).find(function(x){return x.id===editId});
+    if(!it){modal=null;renderModal();return}
+    h+='<h3>'+esc(it.name)+'</h3><button class="g" style="color:var(--bad)" data-a="'+(tab==="list"?"rm":"delBought")+'" data-v="'+it.id+'">🗑 Borrar</button><button class="g" data-a="close">Cancelar</button>';
+  }else if(modal==="period"){
+    h+='<h3>Ver gastos</h3>'+Object.keys(PERS).map(function(k){return '<button class="'+(per===k?"b":"g")+'" data-a="setPer" data-v="'+k+'">'+PERS[k]+'</button>'}).join("");
   }else if(modal==="prod"){
     h+='<h3>'+(p?'Editar producto':'Nuevo producto')+'</h3><div class="row"><div class="pv" data-a="pick" id="pv">'+pvHtml()+'</div><button class="g" data-a="pick">📷 Agregar imagen</button></div><input id="cn" placeholder="Nombre" value="'+esc(p?p.name:"")+'"><input id="cp" inputmode="decimal" placeholder="Precio" value="'+(p?p.price:"")+'"><div class="row"><button class="g grow" data-a="close">Cancelar</button><button class="b grow" data-a="saveProd">Guardar</button></div>';
   }else if(modal==="theme"){
@@ -171,12 +184,12 @@ addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e});
 addEventListener("appinstalled",function(){try{localStorage.setItem("bolsix-installed","1")}catch(x){}$("#dl").style.display="none"});
 
 document.addEventListener("pointerdown",function(e){
-  lp=false;var t=e.target.closest(".tile"),hd=!t&&e.target.closest("header")&&!e.target.closest("button,input");if(!t&&!hd)return;sx=e.clientX;sy=e.clientY;clearTimeout(lt);
-  lt=setTimeout(function(){lp=true;if(t){modal="menu";editId=t.dataset.id}else{modal="theme"}renderModal();if(navigator.vibrate)navigator.vibrate(30)},500)
+  lp=false;var t=e.target.closest(".tile"),it=!e.target.closest("button")&&e.target.closest(".item"),hd=!t&&e.target.closest("header")&&!e.target.closest("button,input");if(!t&&!hd&&!it)return;sx=e.clientX;sy=e.clientY;clearTimeout(lt);
+  lt=setTimeout(function(){lp=true;if(t){modal="menu";editId=t.dataset.id}else if(it){modal="item";editId=it.dataset.item}else{modal="theme"}renderModal();if(navigator.vibrate)navigator.vibrate(30)},500)
 });
 ["pointerup","pointercancel"].forEach(function(ev){document.addEventListener(ev,function(){clearTimeout(lt)})});
 document.addEventListener("pointermove",function(e){if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>12)clearTimeout(lt)});
-document.addEventListener("contextmenu",function(e){if(e.target.closest(".tile,header"))e.preventDefault()});
+document.addEventListener("contextmenu",function(e){if(e.target.closest(".tile,.item,header"))e.preventDefault()});
 
 document.addEventListener("click",function(e){
   if(lp){lp=false;return}
@@ -203,8 +216,10 @@ document.addEventListener("click",function(e){
   else if(a==="add"){var p=find(v);if(p)addToList(p)}
   else if(a==="buy")confirmItem(v);
   else if(a==="buyAll"){S.list.slice().forEach(function(i){confirmItem(i.id)})}
-  else if(a==="rm")removeFromList(v);
-  else if(a==="delBought"){S.bought=S.bought.filter(function(p){return p.id!==v});save();render()}
+  else if(a==="rm"){modal=null;editId=null;removeFromList(v)}
+  else if(a==="period"){modal="period";renderModal()}
+  else if(a==="setPer"){per=v;modal=null;render()}
+  else if(a==="delBought"){S.bought=S.bought.filter(function(p){return p.id!==v});modal=null;editId=null;save();render()}
   else if(a==="dlGo"){if(dp){var d=dp;dp=null;d.prompt();$("#dl").style.display="none"}else{ibHelp=true;showDl()}}
   else if(a==="dlNo"){try{sessionStorage.setItem("dl-off","1")}catch(x){}$("#dl").style.display="none"}
 });
