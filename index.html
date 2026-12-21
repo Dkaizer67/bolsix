@@ -56,6 +56,7 @@ h3{margin:18px 0 8px;font-size:15px}
 .sbox{position:relative}.sbox span{position:absolute;left:12px;top:50%;transform:translateY(-50%);pointer-events:none}.sbox input{padding-left:40px}
 button.totb{width:100%;display:flex;justify-content:space-between;gap:8px;font-weight:700;margin-bottom:10px;padding:14px;border-color:var(--ac)}
 .chart{display:flex;gap:6px;align-items:flex-end}.col{flex:1;min-width:0;text-align:center;font-size:11px;color:var(--mut)}.bars{height:140px;display:flex;gap:2px;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--bd);margin-bottom:4px}.bars i{width:42%;border-radius:4px 4px 0 0;background:var(--ac)}.bars i.o{background:var(--bad)}
+.col[data-a]{cursor:pointer}.line{width:100%;display:block;font-size:9px;fill:var(--mut)}
 .th{width:44px;height:44px;border-radius:10px;object-fit:cover;background:var(--bg);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--ac);flex:none}
 .plus{width:34px;height:34px;border-radius:50%;border:0;background:var(--ac);color:var(--acx);font-size:22px;line-height:1;padding:0}
 #dl{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:30;padding:24px}
@@ -78,7 +79,7 @@ button.totb{width:100%;display:flex;justify-content:space-between;gap:8px;font-w
 function $(s){return document.querySelector(s)}
 var KEY="mis-compras-v1",S={money:0,products:[],list:[],bought:[],incomes:[],avatar:"",theme:null};
 try{var raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
-var tab="list",q="",editMoney=false,modal=null,editId=null,tmpImg="",pickFor="",lp=false,per="all",gr="day",lt=null,sx=0,sy=0,dp=null,ibHelp=false;
+var BK=[],col=0,tab="cat",q="",editMoney=false,modal=null,editId=null,tmpImg="",pickFor="",lp=false,per="all",gr="day",lt=null,sx=0,sy=0,dp=null,ibHelp=false;
 var PERS={all:"Todo",day:"Hoy",week:"Semanal",month:"Mensual"};
 function inPer(i){if(per==="all")return true;var f=new Date();f.setHours(0,0,0,0);if(per==="week")f.setDate(f.getDate()-(f.getDay()+6)%7);if(per==="month")f.setDate(1);return new Date(i.date)>=f}
 var PRESETS=["#2f7d5b","#2563eb","#db2777","#7c3aed","#ea580c","#0f766e","#1f2937"];
@@ -153,13 +154,37 @@ function sumHtml(){
   }
   function put(a,key,val){a.forEach(function(x){var t=new Date(x.date);for(var j=B.length-1;j>=0;j--)if(t>=B[j].d){B[j][key]+=x[val];break}})}
   put(S.incomes,"i","amount");put(S.bought,"o","price");
+  BK=B;
   var ti=0,to=0,max=1;B.forEach(function(b){ti+=b.i;to+=b.o;max=Math.max(max,b.i,b.o)});
   function bar(v,c){return '<i class="'+c+'" style="height:'+(v?Math.max(2,v/max*100):0)+'%" title="'+fmt(v)+'"></i>'}
   var h='<h3 style="margin-top:0">Resumen</h3><div class="row" style="margin-bottom:10px">'+[["day","Días"],["week","Semanas"],["month","Meses"]].map(function(x){return '<button class="'+(gr===x[0]?"b":"g")+' grow" data-a="setGr" data-v="'+x[0]+'">'+x[1]+'</button>'}).join("")+'</div>';
-  h+='<div class="card"><div class="sub" style="margin-bottom:8px">'+(gr==="day"?"Últimos 7 días":gr==="week"?"Últimas 6 semanas (fecha de inicio)":"Últimos 6 meses")+'. <span style="color:var(--ac)">■</span> Entra <span style="color:var(--bad)">■</span> Sale</div><div class="chart">'+B.map(function(b){return '<div class="col"><div class="bars">'+bar(b.i,"")+bar(b.o,"o")+'</div>'+b.l+'</div>'}).join("")+'</div></div>';
+  h+='<div class="card"><div class="sub" style="margin-bottom:8px">'+(gr==="day"?"Últimos 7 días":gr==="week"?"Últimas 6 semanas (fecha de inicio)":"Últimos 6 meses")+'. <span style="color:var(--ac)">■</span> Entra <span style="color:var(--bad)">■</span> Sale. Toca una barra para editar.</div><div class="chart">'+B.map(function(b,j){return '<div class="col" data-a="col" data-v="'+j+'"><div class="bars">'+bar(b.i,"")+bar(b.o,"o")+'</div>'+b.l+'</div>'}).join("")+'</div></div>';
+  h+=lineHtml(B);
   h+='<div class="card"><div class="tot"><span>Entró</span><span style="color:var(--ac)">'+fmt(ti)+'</span></div><div class="tot"><span>Salió</span><span style="color:var(--bad)">'+fmt(to)+'</span></div><div class="tot"><span>Diferencia</span><span>'+fmt(ti-to)+'</span></div></div>';
   if(S.incomes.length)h+='<h3>Dinero que entró</h3><div class="sub" style="margin-bottom:8px">Mantén presionado para borrar.</div>'+S.incomes.slice().reverse().map(function(i){return '<div class="card row item" data-item="'+i.id+'"><div class="grow">'+new Date(i.date).toLocaleDateString("es",{day:"numeric",month:"short"})+'</div><div class="name">'+fmt(i.amount)+'</div></div>'}).join("");
   return h;
+}
+function lineHtml(B){
+  var V=B.map(function(b,j){var end=j+1<B.length?B[j+1].d:null,v=S.money;if(end){S.incomes.forEach(function(x){if(new Date(x.date)>=end)v-=x.amount});S.bought.forEach(function(x){if(new Date(x.date)>=end)v+=x.price})}return v});
+  var lo=Math.min.apply(null,V.concat(0)),hi=Math.max.apply(null,V.concat(lo+1)),w=320/B.length;
+  var P=V.map(function(v,j){return [w*j+w/2,115-(v-lo)/(hi-lo)*95]});
+  return '<div class="card"><div class="sub" style="margin-bottom:8px">Dinero que quedó</div><svg class="line" viewBox="0 0 320 140" role="img" aria-label="Dinero que quedó"><polyline fill="none" style="stroke:var(--ac)" stroke-width="2.5" points="'+P.join(" ")+'"/>'+P.map(function(q,j){return '<circle cx="'+q[0]+'" cy="'+q[1]+'" r="4" style="fill:var(--ac)"/><text x="'+q[0]+'" y="'+(q[1]-8)+'" text-anchor="middle" style="fill:var(--tx)">'+fmt(V[j])+'</text><text x="'+q[0]+'" y="136" text-anchor="middle">'+B[j].l+'</text>'}).join("")+'</svg></div>';
+}
+function inCol(x){var t=new Date(x.date),n=BK[col+1];return t>=BK[col].d&&(!n||t<n.d)}
+function colHtml(){
+  function f(label,val,attr){return '<label class="row"><span class="grow">'+esc(label)+'</span><input style="width:130px" inputmode="decimal" '+attr+' value="'+val+'"></label>'}
+  function day(x){return new Date(x.date).toLocaleDateString("es",{day:"numeric",month:"short"})}
+  return '<h3>'+BK[col].l+'</h3><div class="sub">Cambia un monto. Con 0 se borra.</div><h3>Entró</h3>'+S.incomes.filter(inCol).map(function(x){return f(day(x),x.amount,'data-in="'+x.id+'"')}).join("")+f("Agregar entrada","",'id="ni"')+'<h3>Salió</h3>'+S.bought.filter(inCol).map(function(x){return f(x.name+", "+day(x),x.price,'data-out="'+x.id+'"')}).join("")+f("Agregar gasto","",'id="no"')+'<div class="row"><button class="g grow" data-a="close">Cancelar</button><button class="b grow" data-a="saveCol">Guardar</button></div>';
+}
+function saveCol(){
+  function edit(list,attr,key,sign){document.querySelectorAll("[data-"+attr+"]").forEach(function(el){var x=list.find(function(i){return i.id===el.dataset[attr]});if(!x||el.value.trim()==="")return;var n=Math.max(0,num(el.value));S.money+=sign*(n-x[key]);x[key]=n})}
+  edit(S.incomes,"in","amount",1);edit(S.bought,"out","price",-1);
+  S.incomes=S.incomes.filter(function(x){return x.amount>0});S.bought=S.bought.filter(function(x){return x.price>0});
+  var d=(col===BK.length-1?new Date():new Date(new Date(BK[col].d).setHours(12))).toISOString(),i=num($("#ni").value),o=num($("#no").value);
+  if(i>0){S.incomes.push({id:uid(),amount:i,date:d});S.money+=i}
+  if(o>0){S.bought.unshift({id:uid(),name:"Gasto",price:o,img:"",date:d});S.money-=o}
+  S.incomes.sort(function(a,b){return new Date(a.date)-new Date(b.date)});
+  modal=null;save();render();
 }
 function pvHtml(){return tmpImg?'<img src="'+tmpImg+'" alt="">':'📷'}
 function renderModal(){
@@ -172,6 +197,8 @@ function renderModal(){
     var it=(tab==="list"?S.list:tab==="sum"?S.incomes:S.bought).find(function(x){return x.id===editId});
     if(!it){modal=null;renderModal();return}
     h+='<h3>'+esc(it.name||fmt(it.amount))+'</h3><button class="g" style="color:var(--bad)" data-a="'+(tab==="list"?"rm":tab==="sum"?"delIn":"delBought")+'" data-v="'+it.id+'">🗑 Borrar</button><button class="g" data-a="close">Cancelar</button>';
+  }else if(modal==="col"){
+    h+=colHtml();
   }else if(modal==="period"){
     h+='<h3>Ver gastos</h3>'+Object.keys(PERS).map(function(k){return '<button class="'+(per===k?"b":"g")+'" data-a="setPer" data-v="'+k+'">'+PERS[k]+'</button>'}).join("");
   }else if(modal==="prod"){
@@ -222,6 +249,8 @@ document.addEventListener("click",function(e){
   else if(a==="editMoney"){editMoney=true;renderHd();var i=$("#mi");if(i)i.focus()}
   else if(a==="saveMoney"){var n=num($("#mi").value);if(n>0){S.money+=n;S.incomes.push({id:uid(),amount:n,date:new Date().toISOString()})}editMoney=false;save();render()}
   else if(a==="noMoney"){editMoney=false;renderHd()}
+  else if(a==="col"){col=+v;modal="col";renderModal()}
+  else if(a==="saveCol")saveCol();
   else if(a==="setGr"){gr=v;renderMain()}
   else if(a==="delIn"){var x=S.incomes.find(function(i){return i.id===v});if(x){S.money-=x.amount;S.incomes=S.incomes.filter(function(i){return i!==x})}modal=null;editId=null;save();render()}
   else if(a==="avatar"){pickFor="avatar";$("#fp").click()}
