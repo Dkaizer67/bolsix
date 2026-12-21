@@ -55,6 +55,7 @@ h3{margin:18px 0 8px;font-size:15px}
 .item{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .sbox{position:relative}.sbox span{position:absolute;left:12px;top:50%;transform:translateY(-50%);pointer-events:none}.sbox input{padding-left:40px}
 button.totb{width:100%;display:flex;justify-content:space-between;gap:8px;font-weight:700;margin-bottom:10px;padding:14px;border-color:var(--ac)}
+.chart{display:flex;gap:6px;align-items:flex-end}.col{flex:1;min-width:0;text-align:center;font-size:11px;color:var(--mut)}.bars{height:140px;display:flex;gap:2px;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--bd);margin-bottom:4px}.bars i{width:42%;border-radius:4px 4px 0 0;background:var(--ac)}.bars i.o{background:var(--bad)}
 .th{width:44px;height:44px;border-radius:10px;object-fit:cover;background:var(--bg);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--ac);flex:none}
 .plus{width:34px;height:34px;border-radius:50%;border:0;background:var(--ac);color:var(--acx);font-size:22px;line-height:1;padding:0}
 #dl{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:30;padding:24px}
@@ -75,9 +76,9 @@ button.totb{width:100%;display:flex;justify-content:space-between;gap:8px;font-w
 <input type="file" id="fp" accept="image/*" hidden>
 <script>
 function $(s){return document.querySelector(s)}
-var KEY="mis-compras-v1",S={money:0,products:[],list:[],bought:[],avatar:"",theme:null};
+var KEY="mis-compras-v1",S={money:0,products:[],list:[],bought:[],incomes:[],avatar:"",theme:null};
 try{var raw=localStorage.getItem(KEY);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
-var tab="list",q="",editMoney=false,modal=null,editId=null,tmpImg="",pickFor="",lp=false,per="all",lt=null,sx=0,sy=0,dp=null,ibHelp=false;
+var tab="list",q="",editMoney=false,modal=null,editId=null,tmpImg="",pickFor="",lp=false,per="all",gr="day",lt=null,sx=0,sy=0,dp=null,ibHelp=false;
 var PERS={all:"Todo",day:"Hoy",week:"Semanal",month:"Mensual"};
 function inPer(i){if(per==="all")return true;var f=new Date();f.setHours(0,0,0,0);if(per==="week")f.setDate(f.getDate()-(f.getDay()+6)%7);if(per==="month")f.setDate(1);return new Date(i.date)>=f}
 var PRESETS=["#2f7d5b","#2563eb","#db2777","#7c3aed","#ea580c","#0f766e","#1f2937"];
@@ -100,11 +101,11 @@ function confirmItem(id){var i=S.list.find(function(x){return x.id===id});if(!i)
 
 function renderHd(){
   var h=$("#hd");
-  if(editMoney){h.innerHTML='<div class="lbl">Dinero disponible</div><div class="row"><input id="mi" inputmode="decimal" value="'+S.money+'"><button class="b" data-a="saveMoney">Guardar</button></div>';return}
-  h.innerHTML='<div class="hr"><div class="grow"><div class="lbl">Dinero disponible</div><div class="money'+(S.money<0?" neg":"")+'"><b>'+fmt(S.money)+'</b><button class="g" data-a="editMoney">Editar</button></div><div class="sub">Reservado en el carrito: '+fmt(reserved())+'</div></div><button class="ib" data-a="avatar" aria-label="Foto de perfil">'+(S.avatar?'<img src="'+S.avatar+'" alt="">':'👤')+'</button></div>';
+  if(editMoney){h.innerHTML='<div class="lbl">¿Cuánto dinero entró?</div><div class="row"><input id="mi" inputmode="decimal" placeholder="Cantidad a sumar"><button class="b" data-a="saveMoney">Sumar</button><button class="g" data-a="noMoney" aria-label="Cancelar">✕</button></div>';return}
+  h.innerHTML='<div class="hr"><div class="grow"><div class="lbl">Dinero disponible</div><div class="money'+(S.money<0?" neg":"")+'"><b>'+fmt(S.money)+'</b><button class="g" data-a="editMoney" aria-label="Sumar dinero" style="font-size:22px;line-height:1;padding:4px 12px">+</button></div><div class="sub">Reservado en el carrito: '+fmt(reserved())+'</div></div><button class="ib" data-a="avatar" aria-label="Foto de perfil">'+(S.avatar?'<img src="'+S.avatar+'" alt="">':'👤')+'</button></div>';
 }
 function renderNav(){
-  var t=[["cat","🏪","Tienda"],["list","🛒","Carrito"],["bought","💵","Pagado"]];
+  var t=[["cat","🏪","Tienda"],["list","🛒","Carrito"],["bought","💵","Pagado"],["sum","📊","Resumen"]];
   $("#nav").innerHTML=t.map(function(x){return '<button data-a="tab" data-v="'+x[0]+'" class="'+(tab===x[0]?"on":"")+'"><span>'+x[1]+'</span>'+x[2]+'</button>'}).join("");
 }
 function sugHtml(){
@@ -126,6 +127,8 @@ function renderMain(){
     h+='<div class="row" style="margin-bottom:10px"><h3 class="grow" style="margin:0">Tienda</h3><button class="plus" data-a="newProd" aria-label="Crear producto">+</button></div>';
     h+='<div class="sbox"><span aria-hidden="true">🔍</span><input id="q" placeholder="Buscar en la tienda…" value="'+esc(q)+'" autocomplete="off"></div>';
     h+='<div class="sub" style="margin:6px 0 10px">Mantén presionado un producto para editarlo o eliminarlo.</div><div id="sug">'+sugHtml()+'</div>';
+  }else if(tab==="sum"){
+    h=sumHtml();
   }else{
     var list=S.bought.filter(inPer).sort(function(a,b){return new Date(b.date)-new Date(a.date)}),tot=list.reduce(function(a,i){return a+i.price},0);
     h='<h3 style="margin-top:0">Mis productos pagados</h3>';
@@ -139,6 +142,25 @@ function renderMain(){
   }
   $("#main").innerHTML=h;
 }
+function sumHtml(){
+  var n=gr==="day"?7:6,B=[],k;
+  for(k=n-1;k>=0;k--){
+    var d=new Date();d.setHours(0,0,0,0);
+    if(gr==="day")d.setDate(d.getDate()-k);
+    else if(gr==="week")d.setDate(d.getDate()-(d.getDay()+6)%7-7*k);
+    else{d.setDate(1);d.setMonth(d.getMonth()-k)}
+    B.push({d:d,i:0,o:0,l:d.toLocaleDateString("es",gr==="month"?{month:"short"}:gr==="week"?{day:"numeric",month:"short"}:{weekday:"short",day:"numeric"})});
+  }
+  function put(a,key,val){a.forEach(function(x){var t=new Date(x.date);for(var j=B.length-1;j>=0;j--)if(t>=B[j].d){B[j][key]+=x[val];break}})}
+  put(S.incomes,"i","amount");put(S.bought,"o","price");
+  var ti=0,to=0,max=1;B.forEach(function(b){ti+=b.i;to+=b.o;max=Math.max(max,b.i,b.o)});
+  function bar(v,c){return '<i class="'+c+'" style="height:'+(v?Math.max(2,v/max*100):0)+'%" title="'+fmt(v)+'"></i>'}
+  var h='<h3 style="margin-top:0">Resumen</h3><div class="row" style="margin-bottom:10px">'+[["day","Días"],["week","Semanas"],["month","Meses"]].map(function(x){return '<button class="'+(gr===x[0]?"b":"g")+' grow" data-a="setGr" data-v="'+x[0]+'">'+x[1]+'</button>'}).join("")+'</div>';
+  h+='<div class="card"><div class="sub" style="margin-bottom:8px">'+(gr==="day"?"Últimos 7 días":gr==="week"?"Últimas 6 semanas (fecha de inicio)":"Últimos 6 meses")+'. <span style="color:var(--ac)">■</span> Entra <span style="color:var(--bad)">■</span> Sale</div><div class="chart">'+B.map(function(b){return '<div class="col"><div class="bars">'+bar(b.i,"")+bar(b.o,"o")+'</div>'+b.l+'</div>'}).join("")+'</div></div>';
+  h+='<div class="card"><div class="tot"><span>Entró</span><span style="color:var(--ac)">'+fmt(ti)+'</span></div><div class="tot"><span>Salió</span><span style="color:var(--bad)">'+fmt(to)+'</span></div><div class="tot"><span>Diferencia</span><span>'+fmt(ti-to)+'</span></div></div>';
+  if(S.incomes.length)h+='<h3>Dinero que entró</h3><div class="sub" style="margin-bottom:8px">Mantén presionado para borrar.</div>'+S.incomes.slice().reverse().map(function(i){return '<div class="card row item" data-item="'+i.id+'"><div class="grow">'+new Date(i.date).toLocaleDateString("es",{day:"numeric",month:"short"})+'</div><div class="name">'+fmt(i.amount)+'</div></div>'}).join("");
+  return h;
+}
 function pvHtml(){return tmpImg?'<img src="'+tmpImg+'" alt="">':'📷'}
 function renderModal(){
   var md=$("#md");
@@ -147,9 +169,9 @@ function renderModal(){
   if(modal==="menu"&&p){
     h+='<h3>'+esc(p.name)+'</h3><button class="b" data-a="editProd">✏️ Editar</button><button class="g" style="color:var(--bad)" data-a="delProd">🗑 Eliminar</button><button class="g" data-a="close">Cancelar</button>';
   }else if(modal==="item"){
-    var it=(tab==="list"?S.list:S.bought).find(function(x){return x.id===editId});
+    var it=(tab==="list"?S.list:tab==="sum"?S.incomes:S.bought).find(function(x){return x.id===editId});
     if(!it){modal=null;renderModal();return}
-    h+='<h3>'+esc(it.name)+'</h3><button class="g" style="color:var(--bad)" data-a="'+(tab==="list"?"rm":"delBought")+'" data-v="'+it.id+'">🗑 Borrar</button><button class="g" data-a="close">Cancelar</button>';
+    h+='<h3>'+esc(it.name||fmt(it.amount))+'</h3><button class="g" style="color:var(--bad)" data-a="'+(tab==="list"?"rm":tab==="sum"?"delIn":"delBought")+'" data-v="'+it.id+'">🗑 Borrar</button><button class="g" data-a="close">Cancelar</button>';
   }else if(modal==="period"){
     h+='<h3>Ver gastos</h3>'+Object.keys(PERS).map(function(k){return '<button class="'+(per===k?"b":"g")+'" data-a="setPer" data-v="'+k+'">'+PERS[k]+'</button>'}).join("");
   }else if(modal==="prod"){
@@ -198,7 +220,10 @@ document.addEventListener("click",function(e){
   var a=b.dataset.a,v=b.dataset.v;
   if(a==="tab"){tab=v;render()}
   else if(a==="editMoney"){editMoney=true;renderHd();var i=$("#mi");if(i)i.focus()}
-  else if(a==="saveMoney"){S.money=num($("#mi").value);editMoney=false;save();render()}
+  else if(a==="saveMoney"){var n=num($("#mi").value);if(n>0){S.money+=n;S.incomes.push({id:uid(),amount:n,date:new Date().toISOString()})}editMoney=false;save();render()}
+  else if(a==="noMoney"){editMoney=false;renderHd()}
+  else if(a==="setGr"){gr=v;renderMain()}
+  else if(a==="delIn"){var x=S.incomes.find(function(i){return i.id===v});if(x){S.money-=x.amount;S.incomes=S.incomes.filter(function(i){return i!==x})}modal=null;editId=null;save();render()}
   else if(a==="avatar"){pickFor="avatar";$("#fp").click()}
   else if(a==="pick"){pickFor="prod";$("#fp").click()}
   else if(a==="theme"){modal="theme";renderModal()}
