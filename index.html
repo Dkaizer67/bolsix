@@ -88,7 +88,7 @@ function corregir(fecha,delta){var t=new Date(fecha),antes=S.log[0].v;S.log.forE
 function preparar(){if(S.log)return;S.list.forEach(function(i){S.money+=i.price});var m=S.incomes.map(function(x){return{d:x.date,c:x.amount}}).concat(S.bought.map(function(x){return{d:x.date,c:-x.price}})).sort(function(a,b){return new Date(a.d)-new Date(b.d)}),v=S.money-m.reduce(function(a,x){return a+x.c},0);S.log=[{d:new Date(0).toISOString(),v:v}];m.forEach(function(x){v+=x.c;S.log.push({d:x.d,v:v})});save()}
 function save(){anotar();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
-function fmt(n){return "$"+Number(n||0).toLocaleString("es",{maximumFractionDigits:2})}
+function fmt(n){return "$"+(Math.round((Number(n)||0)*100)/100||0).toLocaleString("es",{maximumFractionDigits:2})}
 function esc(s){var d=document.createElement("div");d.textContent=s;return d.innerHTML.replace(/"/g,"&quot;")}
 function num(v){var n=parseFloat(String(v).replace(",","."));return isNaN(n)?0:n}
 function reserved(){return S.list.reduce(function(a,i){return a+i.price},0)}
@@ -147,6 +147,8 @@ function renderMain(){
   }
   $("#main").innerHTML=h;
 }
+var fi="all";
+function desde(f){if(f==="all")return new Date(0);var d=new Date();d.setHours(0,0,0,0);if(f==="week")d.setDate(d.getDate()-(d.getDay()+6)%7);else if(f==="half")d.setDate(d.getDate()>15?16:1);else if(f==="month")d.setDate(1);return d}
 function sumHtml(){
   var n=gr==="day"?7:6,B=[],k;
   for(k=n-1;k>=0;k--){
@@ -165,7 +167,11 @@ function sumHtml(){
   h+='<div class="card"><div class="sub" style="margin-bottom:8px">'+(gr==="day"?"Últimos 7 días":gr==="week"?"Últimas 6 semanas (fecha de inicio)":"Últimos 6 meses")+'. <span style="color:var(--ac)">■</span> Entra <span style="color:var(--bad)">■</span> Sale. Toca una barra para editar.</div><div class="chart">'+B.map(function(b,j){return '<div class="col" data-a="col" data-v="'+j+'"><div class="bars">'+bar(b.i,"")+bar(b.o,"o")+'</div>'+b.l+'</div>'}).join("")+'</div></div>';
   h+=lineHtml(B);
   h+='<div class="card"><div class="tot"><span>Entró</span><span style="color:var(--ac)">'+fmt(ti)+'</span></div><div class="tot"><span>Salió</span><span style="color:var(--bad)">'+fmt(to)+'</span></div><div class="tot"><span>Diferencia</span><span>'+fmt(ti-to)+'</span></div></div>';
-  if(S.incomes.length)h+='<h3>Dinero que entró</h3><div class="sub" style="margin-bottom:8px">Mantén presionado para borrar.</div>'+S.incomes.slice().reverse().map(function(i){return '<div class="card row item" data-item="'+i.id+'"><div class="grow">'+new Date(i.date).toLocaleDateString("es",{day:"numeric",month:"short"})+'</div><div class="name">'+fmt(i.amount)+'</div></div>'}).join("");
+  if(S.incomes.length){
+    var ini=desde(fi),L=S.incomes.filter(function(i){return new Date(i.date)>=ini}),sum=L.reduce(function(a,i){return a+i.amount},0);
+    h+='<h3>Dinero que entró</h3><div class="row" style="gap:4px;margin-bottom:8px">'+[["day","Hoy"],["week","Semana"],["half","Quincena"],["month","Mes"],["all","Total"]].map(function(x){return '<button class="'+(fi===x[0]?"b":"g")+' grow" style="padding:8px 0;font-size:13px" data-a="setFi" data-v="'+x[0]+'">'+x[1]+'</button>'}).join("")+'</div><div class="card"><div class="tot"><span>Entró</span><span style="color:var(--ac)">'+fmt(sum)+'</span></div></div>';
+    h+='<div class="sub" style="margin-bottom:8px">'+(L.length?"Mantén presionado para borrar.":"No entró dinero en este periodo.")+'</div>'+L.slice().reverse().map(function(i){return '<div class="card row item" data-item="'+i.id+'"><div class="grow">'+new Date(i.date).toLocaleDateString("es",{day:"numeric",month:"short"})+'</div><div class="name">'+fmt(i.amount)+'</div></div>'}).join("");
+  }
   return h;
 }
 function lineHtml(B){
@@ -275,6 +281,7 @@ document.addEventListener("click",function(e){
   else if(a==="buy")confirmItem(v);
   else if(a==="buyAll"){S.list.slice().forEach(function(i){confirmItem(i.id)})}
   else if(a==="rm"){modal=null;editId=null;removeFromList(v)}
+  else if(a==="setFi"){fi=v;render()}
   else if(a==="period"){modal="period";renderModal()}
   else if(a==="setPer"){per=v;modal=null;render()}
   else if(a==="delBought"){S.bought=S.bought.filter(function(p){return p.id!==v});modal=null;editId=null;save();render()}
