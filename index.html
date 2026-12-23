@@ -107,7 +107,7 @@ function renderHd(){
   var h=$("#hd");
   if(editMoney==="set"){h.innerHTML='<div class="lbl">Editar dinero disponible</div><div class="row"><input id="mi" inputmode="decimal" value="'+S.money+'"><button class="b" data-a="saveMoney">Guardar</button><button class="g" data-a="noMoney" aria-label="Cancelar">✕</button></div>';return}
   if(editMoney){h.innerHTML='<div class="lbl">¿Cuánto dinero entró?</div><div class="row"><input id="mi" inputmode="decimal" placeholder="Cantidad a sumar"><button class="b" data-a="saveMoney">Sumar</button><button class="g" data-a="noMoney" aria-label="Cancelar">✕</button></div>';return}
-  h.innerHTML='<div class="hr"><div class="grow"><div class="lbl">Dinero disponible</div><div class="money'+(S.money<0?" neg":"")+'"><b>'+fmt(S.money)+'</b><button class="g" data-a="editMoney" aria-label="Sumar dinero" style="font-size:22px;line-height:1;padding:4px 12px">+</button></div><div class="sub">Reservado en el carrito: '+fmt(reserved())+'</div></div><button class="ib" data-a="avatar" aria-label="Foto de perfil">'+(S.avatar?'<img src="'+S.avatar+'" alt="">':'👤')+'</button></div>';
+  h.innerHTML='<div class="hr"><div class="grow"><div class="lbl">Dinero disponible</div><div class="money'+(S.money<0?" neg":"")+'"><b>'+fmt(S.money)+'</b><button class="g" data-a="editMoney" aria-label="Sumar dinero" style="font-size:22px;line-height:1;padding:4px 12px">+</button></div><div class="sub">Reservado en el carrito: '+fmt(reserved())+'</div><div class="sub">Te quedaría: <span'+(S.money<reserved()?' style="color:var(--bad)"':'')+'>'+fmt(S.money-reserved())+'</span></div></div><button class="ib" data-a="avatar" aria-label="Foto de perfil">'+(S.avatar?'<img src="'+S.avatar+'" alt="">':'👤')+'</button></div>';
 }
 function renderNav(){
   var t=[["cat","🏪","Tienda"],["list","🛒","Carrito"],["bought","💵","Pagado"],["sum","📊","Resumen"]];
@@ -238,7 +238,7 @@ addEventListener("appinstalled",function(){try{localStorage.setItem("bolsix-inst
 
 document.addEventListener("pointerdown",function(e){
   lp=false;var t=e.target.closest(".tile"),it=!e.target.closest("button")&&e.target.closest(".item"),hd=!t&&e.target.closest("header")&&!e.target.closest("button,input");if(!t&&!hd&&!it)return;sx=e.clientX;sy=e.clientY;clearTimeout(lt);
-  lt=setTimeout(function(){lp=true;if(t){modal="menu";editId=t.dataset.id}else if(it){modal="item";editId=it.dataset.item}else if(e.target.closest(".money")){editMoney="set";renderHd();$("#mi").focus()}else{modal="theme"}renderModal();if(navigator.vibrate)navigator.vibrate(30)},500)
+  lt=setTimeout(function(){lp=true;if(t){modal="menu";editId=t.dataset.id}else if(it){modal="item";editId=it.dataset.item}else if(e.target.closest(".money b")){editMoney="set";renderHd();$("#mi").focus()}else{modal="theme"}renderModal();if(navigator.vibrate)navigator.vibrate(30)},500)
 });
 ["pointerup","pointercancel"].forEach(function(ev){document.addEventListener(ev,function(){clearTimeout(lt)})});
 document.addEventListener("pointermove",function(e){if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>12)clearTimeout(lt)});
