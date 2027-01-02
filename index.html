@@ -148,7 +148,19 @@ function renderMain(){
   $("#main").innerHTML=h;
 }
 var fi="all";
-function desde(f){if(f==="all")return new Date(0);var d=new Date();d.setHours(0,0,0,0);if(f==="week")d.setDate(d.getDate()-(d.getDay()+6)%7);else if(f==="half")d.setDate(d.getDate()>15?16:1);else if(f==="month")d.setDate(1);return d}
+var DF={day:1,week:7,half:15,month:30};
+function diasUso(){var h=new Date();h.setHours(0,0,0,0);var m=S.incomes.concat(S.bought).reduce(function(m,x){return Math.min(m,+new Date(x.date))},+h),d=new Date(m);d.setHours(0,0,0,0);return Math.round((h-d)/864e5)+1}
+function desde(f){if(f==="all")return new Date(0);var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-DF[f]+1);return d}
+function tortaHtml(ent,ini){
+  var sal=S.bought.filter(function(x){return new Date(x.date)>=ini}).reduce(function(a,x){return a+x.price},0),q=ent-sal;
+  var n=fi==="all"?diasUso():Math.min(DF[fi],diasUso());
+  var ps=ent>0?Math.round(sal/ent*1000)/10:null,pq=ps===null?null:Math.round((100-ps)*10)/10;
+  var corte=ps===null?(sal>0?100:0):Math.min(100,ps);
+  var fondo=ent>0||sal>0?"conic-gradient(var(--bad) 0 "+corte+"%,var(--ac) "+corte+"% 100%)":"var(--bd)";
+  function pc(p){return p===null?"":" ("+p.toLocaleString("es")+"%)"}
+  function fila(l,v,c,p){return '<div class="tot"><span'+(c?' style="color:'+c+'"':'')+'>'+l+pc(p)+'</span><span style="text-align:right">'+fmt(v/n)+'<br><small style="color:var(--mut)">Total '+fmt(v)+'</small></span></div>'}
+  return '<div class="card"><div class="sub" style="margin-bottom:8px">Promedio por día, '+(n===1?"de hoy":"de los últimos "+n+" días")+'</div><div role="img" aria-label="Salió y quedó" style="width:160px;height:160px;border-radius:50%;margin:0 auto 12px;background:'+fondo+'"></div>'+fila("Entró",ent,"",null)+fila("■ Salió",sal,"var(--bad)",ps)+fila("■ Quedó",q,q<-.004?"var(--bad)":"var(--ac)",pq)+(q<-.004?'<div class="sub">Salió más de lo que entró en estos días.</div>':'')+'</div>';
+}
 function sumHtml(){
   var V0=gr==="day"?7:6,qn=function(t){return t.getFullYear()*24+t.getMonth()*2+(t.getDate()>15?1:0)},B=[],k,hoy=new Date();hoy.setHours(0,0,0,0);
   var first=S.incomes.concat(S.bought).reduce(function(m,x){return Math.min(m,+new Date(x.date))},+hoy),f0=new Date(first);f0.setHours(0,0,0,0);
@@ -170,9 +182,9 @@ function sumHtml(){
   h+='<div class="card"><div class="sub" style="margin-bottom:8px">'+(gr==="day"?"Últimos 7 días":gr==="week"?"Últimas 6 semanas (fecha de inicio)":gr==="half"?"Últimas 6 quincenas (fecha de inicio)":"Últimos 6 meses")+'. <span style="color:var(--ac)">■</span> Entra <span style="color:var(--bad)">■</span> Sale. Toca una barra para editar. Desliza para ver fechas anteriores.</div><div class="graf">'+ejeBarras(max)+'<div class="plot">'+guiasBarras()+'<div class="sx"><div class="chart">'+B.map(function(b,j){return '<div class="col" style="flex:0 0 calc((100% - '+(V0-1)*6+'px) / '+V0+')" data-a="col" data-v="'+j+'"><div class="bars">'+bar(b.i,"")+bar(b.o,"o")+'</div>'+b.l+'</div>'}).join("")+'</div></div></div></div></div>';
   h+=lineHtml(B);
   h+='<div class="card"><div class="sub">'+{day:"Hoy",week:"Esta semana",half:"Esta quincena",month:"Este mes"}[gr]+'</div><div class="tot"><span>Entró</span><span style="color:var(--ac)">'+fmt(ti)+'</span></div><div class="tot"><span>Salió</span><span style="color:var(--bad)">'+fmt(to)+'</span></div><div class="tot"><span>Diferencia</span><span>'+fmt(ti-to)+'</span></div></div>';
-  if(S.incomes.length){
+  if(S.incomes.length||S.bought.length){
     var ini=desde(fi),L=S.incomes.filter(function(i){return new Date(i.date)>=ini}),sum=L.reduce(function(a,i){return a+i.amount},0);
-    h+='<h3>Dinero que entró</h3><div class="row" style="gap:4px;margin-bottom:8px">'+[["day","Hoy"],["week","Semana"],["half","Quincena"],["month","Mes"],["all","Total"]].map(function(x){return '<button class="'+(fi===x[0]?"b":"g")+' grow" style="padding:8px 0;font-size:13px" data-a="setFi" data-v="'+x[0]+'">'+x[1]+'</button>'}).join("")+'</div><div class="card"><div class="tot"><span>Entró</span><span style="color:var(--ac)">'+fmt(sum)+'</span></div></div>';
+    h+='<h3>Dinero que entró</h3><div class="row" style="gap:4px;margin-bottom:8px">'+[["day","Hoy"],["week","Semana"],["half","Quincena"],["month","Mes"],["all","Total"]].map(function(x){return '<button class="'+(fi===x[0]?"b":"g")+' grow" style="padding:8px 0;font-size:13px" data-a="setFi" data-v="'+x[0]+'">'+x[1]+'</button>'}).join("")+'</div>'+tortaHtml(sum,ini);
     h+='<div class="sub" style="margin-bottom:8px">'+(L.length?"Mantén presionado para borrar.":"No entró dinero en este periodo.")+'</div>'+L.slice().reverse().map(function(i){return '<div class="card row item" data-item="'+i.id+'"><div class="grow">'+new Date(i.date).toLocaleDateString("es",{day:"numeric",month:"short"})+'</div><div class="name">'+fmt(i.amount)+'</div></div>'}).join("");
   }
   return h;
