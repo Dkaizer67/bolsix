@@ -164,6 +164,20 @@ function pie(corte,hay,sal,ps,q,pq){
   if(hay&&corte<100)h+=flecha((corte+100)/2,q,pq,"var(--ac)");
   return h+'</svg>';
 }
+function reglaTxt(v,ent,sal){
+  var d=Math.round((v-sal)*100)/100,p=(Math.round(v/ent*1000)/10).toLocaleString("es");
+  return '<div style="font-size:24px;font-weight:700">'+fmt(v)+' <small style="color:var(--mut)">'+p+'%</small></div><div style="color:var('+(d<0?"--bad":"--ac")+')">'+(d<0?"Gastaste de más: "+fmt(-d):d>0?"Te resta por gastar: "+fmt(d):"Justo lo que has gastado")+'</div>';
+}
+function regla(ent,sal){
+  if(!(ent>0))return "";
+  var max=Math.max(ent,sal);
+  return '<div style="margin:0 0 16px;text-align:center"><div class="sub">Mueve el marcador</div><div id="rtxt">'+reglaTxt(sal,ent,sal)+'</div><input type="range" id="regla" min="0" max="'+max+'" step="any" value="'+sal+'" data-ent="'+ent+'" data-sal="'+sal+'" aria-label="Regla de gasto" style="width:100%;margin:8px 0 0;padding:0;border:0;background:none;accent-color:var(--ac);touch-action:none"><div style="height:10px;margin:0 8px;background:repeating-linear-gradient(90deg,var(--mut) 0 1px,transparent 1px calc((100% - 1px)/20))"></div><div class="sub" style="display:flex;justify-content:space-between"><span>'+fmt(0)+'</span><span>'+fmt(max)+'</span></div><div class="sub">Gastado: '+fmt(sal)+' · Entró: '+fmt(ent)+'</div></div>';
+}
+document.addEventListener("input",function(e){
+  var r=e.target;if(r.id!=="regla")return;
+  var v=+r.value,max=+r.max;v=max>=100?Math.round(v):Math.round(v*100)/100;
+  document.getElementById("rtxt").innerHTML=reglaTxt(v,+r.dataset.ent,+r.dataset.sal);
+});
 function tortaHtml(ent,ini){
   var sal=S.bought.filter(function(x){return new Date(x.date)>=ini}).reduce(function(a,x){return a+x.price},0),q=ent-sal;
   var n=fi==="all"?diasUso():Math.min(DF[fi],diasUso());
@@ -171,7 +185,7 @@ function tortaHtml(ent,ini){
   var corte=ps===null?(sal>0?100:0):Math.min(100,ps);
   function pc(p){return p===null?"":" ("+p.toLocaleString("es")+"%)"}
   function fila(l,v,c,p){return '<div class="tot" style="border-top:1px solid var(--bd);padding:10px 0"><span'+(c?' style="color:'+c+'"':'')+'>'+l+pc(p)+'</span><span style="text-align:right">'+fmt(v)+'<br><small style="color:var(--mut)">Por día '+fmt(v/n)+'</small></span></div>'}
-  return '<div class="card"><div class="sub" style="margin-bottom:8px">'+(n===1?"Hoy":"Últimos "+n+" días: total y promedio por día")+'</div>'+pie(corte,ent>0||sal>0,sal,ps,q,pq)+fila("Entró",ent,"",null)+fila("■ Salió",sal,"var(--bad)",ps)+fila("■ Quedó",q,q<-.004?"var(--bad)":"var(--ac)",pq)+(q<-.004?'<div class="sub">Salió más de lo que entró en estos días.</div>':'')+'</div>';
+  return '<div class="card"><div class="sub" style="margin-bottom:8px">'+(n===1?"Hoy":"Últimos "+n+" días: total y promedio por día")+'</div>'+pie(corte,ent>0||sal>0,sal,ps,q,pq)+regla(ent,sal)+fila("Entró",ent,"",null)+fila("■ Salió",sal,"var(--bad)",ps)+fila("■ Quedó",q,q<-.004?"var(--bad)":"var(--ac)",pq)+(q<-.004?'<div class="sub">Salió más de lo que entró en estos días.</div>':'')+'</div>';
 }
 function sumHtml(){
   var V0=gr==="day"?7:6,qn=function(t){return t.getFullYear()*24+t.getMonth()*2+(t.getDate()>15?1:0)},B=[],k,hoy=new Date();hoy.setHours(0,0,0,0);
