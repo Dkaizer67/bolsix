@@ -167,7 +167,8 @@ function pie(corte,hay,sal,ps,q,pq){
 }
 function reglaTxt(v,ent,sal){
   var d=Math.round((v-sal)*100)/100,p=(Math.round(v/ent*1000)/10).toLocaleString("es");
-  return '<div style="font-size:24px;font-weight:700">'+fmt(v)+' <small style="color:var(--mut)">'+p+'%</small></div><div style="color:var('+(d<0?"--bad":"--ac")+')">'+(d<0?"Gastaste de más: "+fmt(-d):d>0?"Te resta por gastar: "+fmt(d):"Justo lo que has gastado")+'</div>';
+  function fila(i,d2,estilo){return '<div style="display:grid;grid-template-columns:1fr 1fr;column-gap:10px;align-items:baseline;white-space:nowrap;font-variant-numeric:tabular-nums;'+estilo+'"><span style="text-align:right">'+i+'</span><span style="text-align:left">'+d2+'</span></div>'}
+  return fila(fmt(v),'<small style="color:var(--mut)">'+p+'%</small>',"font-size:24px;font-weight:700;line-height:32px")+fila(d<0?"Gastaste de más:":d>0?"Te resta por gastar:":"Justo lo gastado:",fmt(Math.abs(d)),"line-height:24px;color:var("+(d<0?"--bad":"--ac")+")");
 }
 function regla(ent,sal){
   if(!(ent>0))return "";
