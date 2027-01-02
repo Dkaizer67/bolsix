@@ -156,7 +156,7 @@ function tortaHtml(ent,ini){
   var n=fi==="all"?diasUso():Math.min(DF[fi],diasUso());
   var ps=ent>0?Math.round(sal/ent*1000)/10:null,pq=ps===null?null:Math.round((100-ps)*10)/10;
   var corte=ps===null?(sal>0?100:0):Math.min(100,ps);
-  var fondo=ent>0||sal>0?(corte>0&&corte<100?"conic-gradient(var(--tx) 0 .6%,var(--bad) .6% "+corte+"%,var(--tx) "+corte+"% "+(corte+.6)+"%,var(--ac) "+(corte+.6)+"% 100%)":"conic-gradient(var(--bad) 0 "+corte+"%,var(--ac) "+corte+"% 100%)"):"var(--bd)";
+  var fondo=ent>0||sal>0?"conic-gradient(var(--bad) 0 "+corte+"%,var(--ac) "+corte+"% 100%)":"var(--bd)";
   function pc(p){return p===null?"":" ("+p.toLocaleString("es")+"%)"}
   function fila(l,v,c,p){return '<div class="tot" style="border-top:1px solid var(--bd);padding:10px 0"><span'+(c?' style="color:'+c+'"':'')+'>'+l+pc(p)+'</span><span style="text-align:right">'+fmt(v)+'<br><small style="color:var(--mut)">Por día '+fmt(v/n)+'</small></span></div>'}
   return '<div class="card"><div class="sub" style="margin-bottom:8px">'+(n===1?"Hoy":"Últimos "+n+" días: total y promedio por día")+'</div><div role="img" aria-label="Salió y quedó" style="width:160px;height:160px;border-radius:50%;margin:0 auto 12px;background:'+fondo+'"></div>'+fila("Entró",ent,"",null)+fila("■ Salió",sal,"var(--bad)",ps)+fila("■ Quedó",q,q<-.004?"var(--bad)":"var(--ac)",pq)+(q<-.004?'<div class="sub">Salió más de lo que entró en estos días.</div>':'')+'</div>';
