@@ -152,17 +152,16 @@ var DF={day:1,week:7,half:15,month:30};
 function diasUso(){var h=new Date();h.setHours(0,0,0,0);var m=S.incomes.concat(S.bought).reduce(function(m,x){return Math.min(m,+new Date(x.date))},+h),d=new Date(m);d.setHours(0,0,0,0);return Math.round((h-d)/864e5)+1}
 function desde(f){if(f==="all")return new Date(0);var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-DF[f]+1);return d}
 function pie(corte,hay,sal,ps,q,pq){
-  function flecha(m,v,p){
+  function flecha(m,v,p,c){
     var a=m/100*2*Math.PI,x=Math.sin(a),y=-Math.cos(a),der=m<=50||(corte===100&&m===50);
     function pt(r){return (160+r*x).toFixed(1)+","+(100+r*y).toFixed(1)}
-    var tx=160+42*x,ty=100+42*y,bx=160+51*x,by=100+51*y;
-    return '<polyline points="'+pt(47)+" "+pt(76)+" "+(der?238:82)+","+(100+76*y).toFixed(1)+'" fill="none" style="stroke:var(--tx)" stroke-width="1.5"/><polygon points="'+tx+","+ty+" "+(bx-4*y)+","+(by+4*x)+" "+(bx+4*y)+","+(by-4*x)+'" style="fill:var(--tx)"/><text x="'+(der?242:78)+'" y="'+(100+76*y-(p===null?-4:2)).toFixed(1)+'" text-anchor="'+(der?"start":"end")+'" font-size="12" style="fill:var(--tx)">'+corto(v)+(p===null?"":'<tspan x="'+(der?242:78)+'" dy="14" style="fill:var(--mut)">'+p.toLocaleString("es")+'%</tspan>')+'</text>';
+    return '<polyline points="'+pt(61)+" "+pt(76)+" "+(der?238:82)+","+(100+76*y).toFixed(1)+'" fill="none" style="stroke:'+c+'" stroke-width="1.5"/><text x="'+(der?242:78)+'" y="'+(100+76*y-(p===null?-4:2)).toFixed(1)+'" text-anchor="'+(der?"start":"end")+'" font-size="12" style="fill:'+c+'">'+corto(v)+(p===null?"":'<tspan x="'+(der?242:78)+'" dy="14">'+p.toLocaleString("es")+'%</tspan>')+'</text>';
   }
   var C=2*Math.PI*31;
   var h='<svg viewBox="0 0 320 200" role="img" aria-label="Salió y quedó" style="display:block;width:100%;max-width:360px;margin:0 auto 12px"><circle cx="160" cy="100" r="62" style="fill:var('+(hay?"--ac":"--bd")+')"/>';
   if(corte>0)h+='<circle cx="160" cy="100" r="31" fill="none" style="stroke:var(--bad)" stroke-width="62" stroke-dasharray="'+(corte/100*C)+" "+C+'" transform="rotate(-90 160 100)"/>';
-  if(hay&&corte>0)h+=flecha(corte/2,sal,ps);
-  if(hay&&corte<100)h+=flecha((corte+100)/2,q,pq);
+  if(hay&&corte>0)h+=flecha(corte/2,sal,ps,"var(--bad)");
+  if(hay&&corte<100)h+=flecha((corte+100)/2,q,pq,"var(--ac)");
   return h+'</svg>';
 }
 function tortaHtml(ent,ini){
