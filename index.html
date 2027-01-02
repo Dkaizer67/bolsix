@@ -151,15 +151,28 @@ var fi="all";
 var DF={day:1,week:7,half:15,month:30};
 function diasUso(){var h=new Date();h.setHours(0,0,0,0);var m=S.incomes.concat(S.bought).reduce(function(m,x){return Math.min(m,+new Date(x.date))},+h),d=new Date(m);d.setHours(0,0,0,0);return Math.round((h-d)/864e5)+1}
 function desde(f){if(f==="all")return new Date(0);var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-DF[f]+1);return d}
+function pie(corte,hay,sal,ps,q,pq){
+  function flecha(m,v,p){
+    var a=m/100*2*Math.PI,x=Math.sin(a),y=-Math.cos(a),der=m<=50||(corte===100&&m===50);
+    function pt(r){return (160+r*x).toFixed(1)+","+(100+r*y).toFixed(1)}
+    var tx=160+42*x,ty=100+42*y,bx=160+51*x,by=100+51*y;
+    return '<polyline points="'+pt(47)+" "+pt(76)+" "+(der?238:82)+","+(100+76*y).toFixed(1)+'" fill="none" style="stroke:var(--tx)" stroke-width="1.5"/><polygon points="'+tx+","+ty+" "+(bx-4*y)+","+(by+4*x)+" "+(bx+4*y)+","+(by-4*x)+'" style="fill:var(--tx)"/><text x="'+(der?242:78)+'" y="'+(100+76*y-(p===null?-4:2)).toFixed(1)+'" text-anchor="'+(der?"start":"end")+'" font-size="12" style="fill:var(--tx)">'+corto(v)+(p===null?"":'<tspan x="'+(der?242:78)+'" dy="14" style="fill:var(--mut)">'+p.toLocaleString("es")+'%</tspan>')+'</text>';
+  }
+  var C=2*Math.PI*31;
+  var h='<svg viewBox="0 0 320 200" role="img" aria-label="Salió y quedó" style="display:block;width:100%;max-width:360px;margin:0 auto 12px"><circle cx="160" cy="100" r="62" style="fill:var('+(hay?"--ac":"--bd")+')"/>';
+  if(corte>0)h+='<circle cx="160" cy="100" r="31" fill="none" style="stroke:var(--bad)" stroke-width="62" stroke-dasharray="'+(corte/100*C)+" "+C+'" transform="rotate(-90 160 100)"/>';
+  if(hay&&corte>0)h+=flecha(corte/2,sal,ps);
+  if(hay&&corte<100)h+=flecha((corte+100)/2,q,pq);
+  return h+'</svg>';
+}
 function tortaHtml(ent,ini){
   var sal=S.bought.filter(function(x){return new Date(x.date)>=ini}).reduce(function(a,x){return a+x.price},0),q=ent-sal;
   var n=fi==="all"?diasUso():Math.min(DF[fi],diasUso());
   var ps=ent>0?Math.round(sal/ent*1000)/10:null,pq=ps===null?null:Math.round((100-ps)*10)/10;
   var corte=ps===null?(sal>0?100:0):Math.min(100,ps);
-  var fondo=ent>0||sal>0?"conic-gradient(var(--bad) 0 "+corte+"%,var(--ac) "+corte+"% 100%)":"var(--bd)";
   function pc(p){return p===null?"":" ("+p.toLocaleString("es")+"%)"}
   function fila(l,v,c,p){return '<div class="tot" style="border-top:1px solid var(--bd);padding:10px 0"><span'+(c?' style="color:'+c+'"':'')+'>'+l+pc(p)+'</span><span style="text-align:right">'+fmt(v)+'<br><small style="color:var(--mut)">Por día '+fmt(v/n)+'</small></span></div>'}
-  return '<div class="card"><div class="sub" style="margin-bottom:8px">'+(n===1?"Hoy":"Últimos "+n+" días: total y promedio por día")+'</div><div role="img" aria-label="Salió y quedó" style="width:160px;height:160px;border-radius:50%;margin:0 auto 12px;background:'+fondo+'"></div>'+fila("Entró",ent,"",null)+fila("■ Salió",sal,"var(--bad)",ps)+fila("■ Quedó",q,q<-.004?"var(--bad)":"var(--ac)",pq)+(q<-.004?'<div class="sub">Salió más de lo que entró en estos días.</div>':'')+'</div>';
+  return '<div class="card"><div class="sub" style="margin-bottom:8px">'+(n===1?"Hoy":"Últimos "+n+" días: total y promedio por día")+'</div>'+pie(corte,ent>0||sal>0,sal,ps,q,pq)+fila("Entró",ent,"",null)+fila("■ Salió",sal,"var(--bad)",ps)+fila("■ Quedó",q,q<-.004?"var(--bad)":"var(--ac)",pq)+(q<-.004?'<div class="sub">Salió más de lo que entró en estos días.</div>':'')+'</div>';
 }
 function sumHtml(){
   var V0=gr==="day"?7:6,qn=function(t){return t.getFullYear()*24+t.getMonth()*2+(t.getDate()>15?1:0)},B=[],k,hoy=new Date();hoy.setHours(0,0,0,0);
